@@ -15,6 +15,3 @@
 | 9 | English/Hindi switching updates the panel and privacy link. | PASS | User-reported. |
 | 10 | Keyboard-only: Tab, Shift+Tab, Space and Enter can reach and operate controls; focus indicator is visible. | PASS | User-reported. |
 
-Phone used: ____________________  Browser/version: ____________________
-
-Keyboard/browser used: ____________________  Date tested: 2026-12-30
