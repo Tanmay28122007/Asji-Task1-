@@ -1,0 +1,21 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, sans-serif; color: #1f2430; background: #f5f6fa; line-height: 1.5; }
+.page { width: min(760px, calc(100% - 32px)); margin: 56px auto; }
+.eyebrow { color: #6254a5; font-size: .75rem; font-weight: 700; letter-spacing: .12em; }
+h1 { margin-bottom: 8px; }
+.demo-box { margin-top: 28px; padding: 24px; background: white; border: 1px solid #e0e3eb; border-radius: 14px; }
+button { cursor: pointer; border: 1px solid #5d4ca3; border-radius: 8px; padding: 10px 16px; background: white; color: #35266f; font: inherit; }
+button:focus-visible, input:focus-visible { outline: 3px solid #f0a33a; outline-offset: 3px; }
+pre { overflow: auto; padding: 12px; background: #f2f2f7; border-radius: 8px; }
+.ck-panel { position: fixed; z-index: 1000; inset: auto 16px 76px 16px; display: flex; justify-content: center; }
+.ck-panel[hidden] { display: none; }
+.ck-card { width: min(680px, 100%); padding: 22px; background: white; color: #20202a; border: 1px solid #d7d7e0; border-radius: 14px; box-shadow: 0 12px 45px #15152a2b; }
+.ck-purpose { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid #ececf1; }
+.ck-purpose input { margin-top: 5px; width: 18px; height: 18px; }
+.ck-purpose strong, .ck-purpose small { display: block; }
+.ck-purpose small { color: #555; margin-top: 2px; }
+.ck-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.ck-actions button { flex: 1 1 120px; min-height: 44px; font-weight: 600; }
+.ck-status { min-height: 1em; }
+.ck-privacy-link { position: fixed; z-index: 1001; right: 16px; bottom: 16px; background: #35266f; color: white; border-color: #35266f; }
+@media (max-width: 480px) { .page { margin-top: 28px; } .ck-card { padding: 16px; } .ck-actions { display: grid; grid-template-columns: 1fr; } }

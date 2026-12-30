@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Consent Banner Kit — Demo</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="page">
+    <p class="eyebrow">VANILLA JAVASCRIPT DEMO</p>
+    <h1>Consent Banner Kit</h1>
+    <p>This page demonstrates purpose-based consent without a framework or a real analytics provider.</p>
+    <div class="controls">
+      <button id="english" type="button">English</button>
+      <button id="hindi" type="button">हिन्दी</button>
+    </div>
+    <section class="demo-box">
+      <h2>Script gate demonstration</h2>
+      <p>Open the browser console. The dummy analytics message appears only after analytics consent is granted.</p>
+      <p id="demo-status" aria-live="polite">Waiting for consent choice.</p>
+      <button id="show-record" type="button">Show saved record</button>
+      <pre id="record-output">No record displayed.</pre>
+    </section>
+  </main>
+
+  <script src="../src/consent-kit.js"></script>
+  <script>
+    const consent = ConsentKit.create({
+      noticeVersion: "1.0",
+      storageKey: "asjione-consent-demo-v1",
+      language: "en",
+      purposes: [
+        { id: "essential", label: "Essential", description: "Needed for basic page operation.", required: true },
+        { id: "analytics", label: "Analytics", description: "A harmless demo script that logs to the console.", required: false },
+        { id: "personalisation", label: "Personalisation", description: "Remembers optional display preferences in this demo.", required: false }
+      ]
+    });
+    consent.mount();
+    document.getElementById("english").addEventListener("click", () => consent.setLanguage("en"));
+    document.getElementById("hindi").addEventListener("click", () => consent.setLanguage("hi"));
+    document.getElementById("show-record").addEventListener("click", () => {
+      document.getElementById("record-output").textContent = JSON.stringify(consent.getRecord(), null, 2);
+    });
+  </script>
+  <script type="text/plain" data-consent="analytics" src="dummy-analytics.js"></script>
+</body>
+</html>

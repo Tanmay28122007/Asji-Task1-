@@ -1,0 +1,9 @@
+{
+  "name": "consent-banner-kit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Framework-free consent banner demo",
+  "scripts": {
+    "test": "node --test tests/consent.test.js"
+  }
+}
