@@ -5,7 +5,7 @@ const { safeRead, create } = require("../src/consent-kit.js");
 function memoryStorage(initial = {}) {
   const data = { ...initial };
   return {
-    getItem(k) { return Object.prototype.hasOwnProperty.call(data, k) ? data[k] : null; },
+    getItem(k) { return Object.hasOwn(data, k) ? data[k] : null; },
     setItem(k, v) { data[k] = String(v); },
     data
   };
@@ -80,50 +80,41 @@ function mockScriptNode(attrs) {
     nextSibling: null,
     parentNode: null,
     attributes: Object.entries(map).map(([name, value]) => ({ name, value })),
-    getAttribute(name) { return Object.prototype.hasOwnProperty.call(map, name) ? map[name] : null; }
+    getAttribute(name) { return Object.hasOwn(map, name) ? map[name] : null; }
   };
 }
 
 function mockDocumentWithScript(attrs) {
   const injected = [];
   const node = mockScriptNode(attrs);
-  node.parentNode = {
-    insertBefore(el) { injected.push(el); }
-  };
+  node.parentNode = { insertBefore(el) { injected.push(el); } };
   const doc = {
-    querySelectorAll(selector) {
-      return selector === 'script[type="text/plain"][data-consent]' ? [node] : [];
-    },
-    createElement() {
-      const created = {
-        dataset: {},
-        textContent: "",
-        attrs: {},
-        setAttribute(name, value) { this.attrs[name] = value; }
-      };
-      return created;
-    }
+    querySelectorAll: selector => selector === 'script[type="text/plain"][data-consent]' ? [node] : [],
+    createElement: () => ({
+      dataset: {},
+      textContent: "",
+      attrs: {},
+      setAttribute(name, value) { this.attrs[name] = value; }
+    })
   };
   return { doc, node, injected };
 }
 
+const analyticsAttrs = {
+  type: "text/plain",
+  "data-consent": "analytics",
+  src: "dummy-analytics.js"
+};
+
 test("script gate does not run gated script before consent", () => {
-  const { doc, injected } = mockDocumentWithScript({
-    type: "text/plain",
-    "data-consent": "analytics",
-    src: "dummy-analytics.js"
-  });
+  const { doc, injected } = mockDocumentWithScript(analyticsAttrs);
   const kit = create(config, { storage: memoryStorage(), document: doc });
   kit.applyGates();
   assert.equal(injected.length, 0);
 });
 
 test("script gate injects live script once after consent is granted", () => {
-  const { doc, node, injected } = mockDocumentWithScript({
-    type: "text/plain",
-    "data-consent": "analytics",
-    src: "dummy-analytics.js"
-  });
+  const { doc, node, injected } = mockDocumentWithScript(analyticsAttrs);
   const kit = create(config, { storage: memoryStorage(), document: doc });
   kit.save({ essential: true, analytics: true });
   kit.applyGates();
@@ -135,11 +126,7 @@ test("script gate injects live script once after consent is granted", () => {
 });
 
 test("script gate does not inject script when analytics is rejected", () => {
-  const { doc, injected } = mockDocumentWithScript({
-    type: "text/plain",
-    "data-consent": "analytics",
-    src: "dummy-analytics.js"
-  });
+  const { doc, injected } = mockDocumentWithScript(analyticsAttrs);
   const kit = create(config, { storage: memoryStorage(), document: doc });
   kit.save({ essential: true, analytics: false });
   assert.equal(injected.length, 0);

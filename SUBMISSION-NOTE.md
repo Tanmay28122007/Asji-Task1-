@@ -14,7 +14,11 @@
 - README with installation, configuration, example and limitations.
 - Manual test checklist.
 
-## Important verification notes
-The automated tests are included and pass locally (`npm test`, 11 tests). The manual checklist is intentionally marked NOT RUN and must be completed on a real phone and with keyboard-only navigation. Hindi wording is **to be reviewed**. The one-page own-words note must be written by the assigned intern without AI and is therefore provided only as a prompt/template, not as a completed statement.
+## Verification status
+- **Automated tests:** `npm test` executed locally — **11 passed, 0 failed** (including 3 `data-consent` script-gate tests).
+- **Manual checklist (`MANUAL-TESTING.md`):** 10/10 checks marked **PASS** (Check #5 verified from Chrome responsive 400×714 screenshot; remaining checks user-reported; fill in phone/browser/keyboard model lines if still blank).
+- **Hindi wording:** marked **to be reviewed**.
+- **Own-words note (`OWN-WORDS-TEMPLATE.md`):** completed by Tanmay Anand.
+- **Repository:** https://github.com/Tanmay28122007/Asji-Task1-
 
 This kit is a limited demonstration. It does not claim legal compliance, certification or security assurance.

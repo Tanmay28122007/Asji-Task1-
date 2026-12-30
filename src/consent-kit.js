@@ -68,7 +68,7 @@
         else return null;
       }
       return { purposes: clean, timestamp: record.timestamp, noticeVersion: version };
-    } catch (_) {
+    } catch {
       return null;
     }
   }
@@ -79,68 +79,64 @@
     const doc = env.document || (typeof document !== "undefined" ? document : null);
     const storage = env.storage || (typeof localStorage !== "undefined" ? localStorage : null);
     const key = config.storageKey || "consent-kit-record";
-    const texts = Object.assign({}, DEFAULT_TEXT, config.translations || {});
+    const texts = { ...DEFAULT_TEXT, ...config.translations };
     let current = null;
     let panel = null;
     let status = null;
+    let noticeChanged = false;
+
+    const getLang = () => config.language || "en";
 
     function defaultPurposes(allowOptional) {
       const result = {};
-      config.purposes.forEach(p => { result[p.id] = p.required ? true : !!allowOptional; });
+      for (const p of config.purposes) result[p.id] = p.required || !!allowOptional;
       return result;
     }
 
-    function read() {
-      if (!storage) return null;
-      return safeRead(storage, key, config.noticeVersion, config.purposes);
-    }
+    const read = () => (storage ? safeRead(storage, key, config.noticeVersion, config.purposes) : null);
 
     function save(purposes) {
       const record = {
-        purposes: Object.assign({}, purposes),
+        purposes: { ...purposes },
         timestamp: new Date().toISOString(),
         noticeVersion: config.noticeVersion
       };
       current = record;
-      try { if (storage) storage.setItem(key, JSON.stringify(record)); } catch (_) {}
+      try { if (storage) storage.setItem(key, JSON.stringify(record)); } catch {}
       applyGates();
       return record;
     }
 
     function hasConsent(id) {
       const p = config.purposes.find(item => item.id === id);
-      return !!(p && (p.required || (current && current.purposes[id] === true)));
+      return !!(p && (p.required || current?.purposes[id] === true));
     }
 
     function applyGates() {
       if (!doc || !current) return;
-      const scripts = Array.from(doc.querySelectorAll('script[type="text/plain"][data-consent]'));
-      scripts.forEach(node => {
-        const purpose = node.getAttribute("data-consent");
-        if (!hasConsent(purpose) || node.dataset.consentLoaded === "true") return;
+      for (const node of doc.querySelectorAll('script[type="text/plain"][data-consent]')) {
+        if (!hasConsent(node.getAttribute("data-consent")) || node.dataset.consentLoaded === "true") continue;
         const live = doc.createElement("script");
-        for (const attr of Array.from(node.attributes)) {
+        for (const attr of node.attributes) {
           if (attr.name !== "type" && attr.name !== "data-consent") live.setAttribute(attr.name, attr.value);
         }
         if (!node.getAttribute("src")) live.textContent = node.textContent;
         live.dataset.consentKitInjected = "true";
         node.dataset.consentLoaded = "true";
         if (node.parentNode) node.parentNode.insertBefore(live, node.nextSibling);
-      });
+      }
     }
 
     function text(lang, name) {
       return (texts[lang] && texts[lang][name]) || DEFAULT_TEXT.en[name];
     }
 
-    let noticeChanged = false;
-
     function open() {
       if (!doc) return;
       if (!panel) buildPanel();
-      renderPanel(config.language || "en");
+      renderPanel(getLang());
       if (status) {
-        status.textContent = noticeChanged && !current ? text(config.language || "en", "version") : "";
+        status.textContent = noticeChanged && !current ? text(getLang(), "version") : "";
       }
       panel.hidden = false;
       const saveBtn = panel.querySelector('[data-role="save"]');
@@ -158,23 +154,25 @@
       panel.setAttribute("aria-labelledby", "ck-title");
       panel.innerHTML = '<div class="ck-card"><h2 id="ck-title"></h2><p data-role="intro"></p><div data-role="purposes"></div><div class="ck-actions"><button type="button" data-role="accept"></button><button type="button" data-role="reject"></button><button type="button" data-role="choose"></button><button type="button" data-role="save" hidden></button></div><p class="ck-status" aria-live="polite"></p></div>';
       doc.body.appendChild(panel);
+      status = panel.querySelector(".ck-status");
+      const chooseBtn = panel.querySelector('[data-role="choose"]');
+      const saveBtn = panel.querySelector('[data-role="save"]');
       panel.querySelector('[data-role="accept"]').addEventListener("click", () => { save(defaultPurposes(true)); close(); });
       panel.querySelector('[data-role="reject"]').addEventListener("click", () => { save(defaultPurposes(false)); close(); });
-      panel.querySelector('[data-role="choose"]').addEventListener("click", () => {
-        const saveBtn = panel.querySelector('[data-role="save"]');
+      chooseBtn.addEventListener("click", () => {
         saveBtn.hidden = false;
-        panel.querySelector('[data-role="choose"]').hidden = true;
+        chooseBtn.hidden = true;
         saveBtn.focus();
       });
-      panel.querySelector('[data-role="save"]').addEventListener("click", () => {
+      saveBtn.addEventListener("click", () => {
         const choices = {};
-        config.purposes.forEach(p => {
+        for (const p of config.purposes) {
           const input = panel.querySelector('[data-purpose="' + p.id + '"]');
           choices[p.id] = p.required || !!(input && input.checked);
-        });
-        save(choices); close();
+        }
+        save(choices);
+        close();
       });
-      renderPanel(config.language || "en");
     }
 
     function renderPanel(lang) {
@@ -187,9 +185,9 @@
       panel.querySelector('[data-role="choose"]').textContent = text(lang, "choose");
       panel.querySelector('[data-role="save"]').textContent = text(lang, "save");
       const area = panel.querySelector('[data-role="purposes"]');
-      status = panel.querySelector(".ck-status");
+      const withdrawText = text(lang, "withdraw");
       area.innerHTML = "";
-      config.purposes.forEach(p => {
+      for (const p of config.purposes) {
         const row = doc.createElement("label");
         row.className = "ck-purpose";
         const checkbox = doc.createElement("input");
@@ -202,13 +200,13 @@
         strong.textContent = p.label;
         const desc = doc.createElement("small");
         desc.textContent = p.description;
-        copy.appendChild(strong); copy.appendChild(desc);
-        row.appendChild(checkbox); row.appendChild(copy);
+        copy.append(strong, desc);
+        row.append(checkbox, copy);
         if (!p.required) {
           const off = doc.createElement("button");
           off.type = "button";
-          off.textContent = text(lang, "withdraw");
-          off.setAttribute("aria-label", text(lang, "withdraw") + " " + p.label);
+          off.textContent = withdrawText;
+          off.setAttribute("aria-label", withdrawText + " " + p.label);
           off.addEventListener("click", () => {
             withdraw(p.id);
             checkbox.checked = false;
@@ -216,7 +214,7 @@
           row.appendChild(off);
         }
         area.appendChild(row);
-      });
+      }
     }
 
     function mount() {
@@ -224,7 +222,7 @@
       const privacy = doc.createElement("button");
       privacy.type = "button";
       privacy.className = "ck-privacy-link";
-      privacy.textContent = text(config.language || "en", "privacy");
+      privacy.textContent = text(getLang(), "privacy");
       privacy.addEventListener("click", open);
       doc.body.appendChild(privacy);
       const existing = read();
@@ -234,7 +232,7 @@
           const raw = storage && storage.getItem(key);
           const parsed = raw ? JSON.parse(raw) : null;
           noticeChanged = !!(parsed && typeof parsed === "object" && parsed.noticeVersion !== config.noticeVersion);
-        } catch (_) {
+        } catch {
           noticeChanged = false;
         }
         open();
@@ -255,10 +253,10 @@
     function withdraw(id) {
       const p = config.purposes.find(item => item.id === id);
       if (!p || p.required) return false;
-      const choices = current ? Object.assign({}, current.purposes) : defaultPurposes(false);
+      const choices = current ? { ...current.purposes } : defaultPurposes(false);
       choices[id] = false;
       save(choices);
-      if (status) status.textContent = text(config.language || "en", "reload");
+      if (status) status.textContent = text(getLang(), "reload");
       return true;
     }
 
